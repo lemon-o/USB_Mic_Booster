@@ -330,7 +330,6 @@ struct AppState {
     tray_added: bool,
     msg_taskbar_created: u32,
     driver_prompted: bool,
-    timer_ticks: u32,
 }
 
 impl AppState {
@@ -377,7 +376,6 @@ impl AppState {
             tray_added: false,
             msg_taskbar_created,
             driver_prompted: false,
-            timer_ticks: 0,
         }
     }
 
@@ -1293,10 +1291,8 @@ unsafe extern "system" fn wnd_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam:
                     KillTimer(hwnd, TIMER_HOTPLUG);
                     state.check_device_changes(hwnd);
                 } else if wparam == TIMER_METER {
-                    state.timer_ticks = state.timer_ticks.wrapping_add(1);
-
-                    // 若音频流检测到设备断开错误，或者每 30 次 tick (约 1 秒) 心跳检测，实时检查设备变动
-                    if state.controller.get_last_error().is_some() || (state.timer_ticks % 30 == 0) {
+                    // 仅在音频流检测到设备断开错误时实时检查设备变动；正常插拔由 WM_DEVICECHANGE 触发
+                    if state.controller.get_last_error().is_some() {
                         state.check_device_changes(hwnd);
                     }
 
